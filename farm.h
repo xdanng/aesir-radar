@@ -245,7 +245,7 @@ int fetchFarm(bool full, Response &answer, bool rare = false) {
     s = OpenFn(L"AesirRadar/2.7", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, 0, 0, 0);
     if (!s)
       return 12;
-    SetTimeoutsFn(s, 3000, 3500, 4000, 5000);
+    SetTimeoutsFn(s, 3000, 3500, 4000, rare ? 15000 : 5000);
   }
   if (!c)
     c = ConnectFn(s, L"aesirtale.com", 443, 0);

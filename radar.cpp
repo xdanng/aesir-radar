@@ -391,7 +391,9 @@ void icon(int i, int x, int y, int z) {
 #include "world.h"
 #include "update.h"
 
-void tray() { Shell_NotifyIcon(NIM_ADD, &ni); }
+void tray() {
+ Shell_NotifyIcon(NIM_ADD,&ni);
+}
 void openWin() {
   ShowWindow(win, SW_RESTORE);
   SetForegroundWindow(win);
@@ -694,6 +696,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     if (w == 5) {
       scanVoices(false);
+      if(wishPanel)updateWorld();
       return 0;
     }
     if (w == 3) {

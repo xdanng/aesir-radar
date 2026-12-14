@@ -5,7 +5,7 @@ void initPaths() {
   *wcsrchr(dataRoot, '\\') = 0;
 #else
   DWORD n = GetEnvironmentVariable(L"LOCALAPPDATA", dataRoot, MAX_PATH);
-  if (!n || n > MAX_PATH - 55) {
+  if (!n || n > MAX_PATH - 68) {
     if (!testing)
       MessageBox(nullptr,
                  L"Não foi possível localizar a pasta de dados. Verifique "

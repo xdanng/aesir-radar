@@ -4,9 +4,11 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
-## Código-fonte da versão 2.7.2
+## Drops 80A e 80B na versão 2.8.0
 
-O botão **Verificar atualizações** fica no rodapé do menu lateral e mostra a versão instalada. O código desta página pode estar à frente da versão estável.
+Abra **Drops 80A / 80B**, ative o monitoramento e marque estrelas em **Itens com áudio** ou no histórico. A lista de marcados fica salva neste PC. **Testar aviso** usa o último item marcado. Selecione Voz HD nas configurações para ouvir nome e categoria. A geração de voz usa um serviço online e reaproveita os áudios em disco.
+
+O catálogo local começa com 33 itens e registra os equipamentos observados nas consultas normais, mesmo sem estrela. Cada item é identificado por nome e categoria. A recuperação de avisos após reiniciar considera até 50 registros das últimas 24 horas após a primeira leitura. A agenda e o monitoramento continuam funcionando com a janela de drops fechada e o Radar ativo na bandeja.
 
 ## Licença e autoria
 

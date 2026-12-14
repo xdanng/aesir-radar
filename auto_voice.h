@@ -112,6 +112,8 @@ bool runSynth(const VoiceKey &key) {
 }
 int nextVoice, voiceRound, farmVoice;
 bool queueFarmVoice();
+int wishScan;
+bool queueDropVoice(bool reset);
 bool rescanVoices;
 void scanVoices(bool restart) {
   if (testing || !win)
@@ -135,6 +137,7 @@ void scanVoices(bool restart) {
     voiceRound = 0;
     nextVoice = 0;
     farmVoice = 0;
+    wishScan = 0;
     synthesisFailed = false;
   }
   if (p.sound != 1 && p.sound != 3)
@@ -156,12 +159,15 @@ void scanVoices(bool restart) {
     synthesisFailed = true;
     break;
   }
+  if (queueDropVoice(restart))
+    return;
   if (queueFarmVoice())
     return;
   if (synthesisFailed && voiceRound < 2) {
     ++voiceRound;
     nextVoice = 0;
     farmVoice = 0;
+    wishScan = 0;
     synthesisFailed = false;
     SetTimer(win, 5, voiceRound == 1 ? 120000 : 900000, 0);
   }
