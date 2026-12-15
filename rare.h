@@ -10,6 +10,13 @@ struct RarePage {
   bool valid;
 };
 RarePage incoming, feed;
+int equipmentTier(S item) {
+  size_t n = wcslen(item);
+  if (n < 6)
+    return 0;
+  S suffix = item + n - 5;
+  return !lstrcmpi(suffix, L"(80A)") ? 1 : !lstrcmpi(suffix, L"(80B)") ? 2 : 0;
+}
 void parseWorld(J root) {
   J entries = field(root, "entries");
   if (!cJSON_IsArray(entries) || !str(field(root, "server_now")))
@@ -21,13 +28,10 @@ void parseWorld(J root) {
     if (!decodeText(field(e, "item"), d.item, 96) ||
         !decodeText(field(e, "player"), d.nick, 48))
       continue;
-    int len = wcslen(d.item);
-    if (len < 6)
-      continue;
-    auto tag = d.item + len - 5;
-    d.tier = !lstrcmpi(tag, L"(80A)") ? 1 : !lstrcmpi(tag, L"(80B)") ? 2 : 0;
+    d.tier = equipmentTier(d.item);
     if (!d.tier)
       continue;
+    auto tag = d.item + wcslen(d.item) - 5;
     *tag = 0;
     while (tag > d.item && tag[-1] == ' ')
       *--tag = 0;

@@ -7,8 +7,11 @@ struct AlarmData {
   DWORD magic;
   More rows[64];
   unsigned char art[64];
-  int noMotion;
+  // Reuse the former little-endian 0/1 animation flag without moving the rows.
+  unsigned char noMotion, keepOnTaskbar;
+  unsigned short reserved;
 } alarms = {0x18334C41};
+static_assert(sizeof(AlarmData) == 1992, "Preserve the 2.9 settings layout");
 int offsetAt(int i, int j) {
   if (!j)
     return p.e[i].lead;
@@ -106,8 +109,9 @@ void readAlarms() {
       alarms.rows[8] = {{2, 1}};
     return;
   }
+  alarms.noMotion = d.noMotion == 1;
+  alarms.keepOnTaskbar = d.keepOnTaskbar == 1;
   for (int i = 0; i < 64; i++) {
-    alarms.noMotion = d.noMotion == 1;
     alarms.art[i] = d.art[i] < 5 ? d.art[i] : 0;
     int last = p.e[i].lead + 1;
     for (int j = 0; j < 15; j++) {

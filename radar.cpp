@@ -402,13 +402,14 @@ void openWin() {
   SetTimer(win, 1, 1000, 0);
   refresh();
 }
-void hide() {
+void minimizeRadar() {
   KillTimer(win, 1);
   KillTimer(win, 6);
   sliding = -1;
   KillTimer(win, 7);
   tabFrame = 6;
-  ShowWindow(win, SW_HIDE);
+  if (!alarms.keepOnTaskbar)
+    ShowWindow(win, SW_HIDE);
   freeFonts();
   if (titleHandle) {
     RemoveFontMemResourceEx(titleHandle);
@@ -654,7 +655,11 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return 1;
   case WM_SIZE:
     if (w == SIZE_MINIMIZED)
-      hide();
+      minimizeRadar();
+    else if (w == SIZE_RESTORED && h == win && IsWindowVisible(h)) {
+      SetTimer(h, 1, 1000, 0);
+      refresh();
+    }
     return 0;
   case WM_TIMER:
     if (w == Updates::timer) {
@@ -774,7 +779,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return 0;
   case WM_KEYDOWN:
     if (w == VK_ESCAPE)
-      hide();
+      ShowWindow(win, SW_MINIMIZE);
     if (w == VK_DOWN || w == VK_UP) {
       if (tab == 3) {
         offset += w == VK_UP ? -1 : 1;

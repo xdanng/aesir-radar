@@ -4,7 +4,7 @@ constexpr int EW = 680, EH = 632;
 struct Draft {
   wchar_t name[48];
   int mask, times[24], nt, alerts[16], na, tPage, aPage, art;
-  bool enabled, online, fresh, anim, login;
+  bool enabled, online, fresh, anim, login, toTray;
   int sound;
 };
 Draft draft;
@@ -226,14 +226,15 @@ void paintSettings(Screen &s) {
           d.sound == i ? 1 : 0);
   }
   divider(26, 252, 555);
-  txt(26, 273, 393, L"Iniciar com o Windows", 16, ink, 1);
-  s.flip(40, 541, 273, d.login);
-  txt(26, 300, 465, L"Abrir direto na bandeja, ao lado do relógio.", 14, muted);
-  txt(26, 347, 393, L"Animações curtas", 16, ink, 1);
-  s.flip(41, 541, 347, d.anim);
-  txt(26, 374, 552,
-      L"Somente durante as interações. Nenhuma animação na bandeja.", 14,
-      muted);
+  txt(26, 262, 495, L"Iniciar com o Windows", 16, ink, 1);
+  s.flip(40, 541, 265, d.login);
+  txt(26, 283, 502, L"Ao entrar no Windows, o Radar inicia na bandeja.", 13, muted);
+  txt(26, 316, 495, L"Minimizar para a bandeja", 16, ink, 1);
+  s.flip(43, 541, 319, d.toTray);
+  txt(26, 337, 502, L"Desative para manter o Radar na barra de tarefas ao minimizar.", 13, muted);
+  txt(26, 370, 495, L"Animações curtas", 16, ink, 1);
+  s.flip(41, 541, 373, d.anim);
+  txt(26, 391, 502, L"As animações só aparecem durante as interações.", 13, muted);
   divider(26, 421, 555);
   s.key(42, 21, 443, 169, 37, L"Ver sincronização", 3);
   s.key(2, 301, 443, 120, 37, L"Cancelar", 3);
@@ -326,6 +327,8 @@ void act(HWND h, Screen &s, int id) {
       d.sound = id - 70;
     if (id == 40)
       d.login = !d.login;
+    if (id == 43)
+      d.toTray = !d.toTray;
     if (id == 41)
       d.anim = !d.anim;
     if (id == 42)
@@ -334,6 +337,7 @@ void act(HWND h, Screen &s, int id) {
       p.sound = d.sound;
       motion = d.anim;
       alarms.noMotion = !motion;
+      alarms.keepOnTaskbar = !d.toTray;
       if (d.login != startup)
         autorun(true);
       save();
@@ -472,6 +476,7 @@ INT_PTR CALLBACK dialog(HWND h, UINT m, WPARAM w, LPARAM l) {
       SetWindowText(h, L"Configurações");
       draft.sound = p.sound;
       draft.login = startup;
+      draft.toTray = !alarms.keepOnTaskbar;
       draft.anim = motion;
     } else {
       SetWindowText(h,

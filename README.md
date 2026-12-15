@@ -4,7 +4,13 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
-## Avisos de morte na versão 2.9.0
+## Novidades da versão 2.10.0
+
+Em **Configurações**, desligue **Minimizar para a bandeja** para manter o Radar na barra de tarefas ao minimizar ou pressionar Esc. Clique em **Salvar**. A opção vem ligada e independe de **Iniciar com o Windows**.
+
+O histórico de **Meu farm** exibe apenas os sheltoms de Celesto em diante e os equipamentos 80A e 80B do personagem selecionado. A sessão conserva os totais completos. A janela de drops do servidor tem filtros independentes.
+
+## Avisos de morte
 
 Em **Meu farm**, use **PvP** para controlar a voz e o aviso de mortes confirmadas pelo servidor. **Mobs / log** controla o aviso visual de vida zerada. O log também pode registrar PvP, pois não identifica a causa. **Silenciar mortes** desativa os dois avisos sem interromper a contagem da sessão, os drops ou os alertas de eventos. A escolha vale para todos os personagens e fica salva no PC.
 

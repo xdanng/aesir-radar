@@ -94,6 +94,17 @@ void sessionClock(wchar_t *a, I t, I start) {
   wsprintf(a, L"%02d:%02d:%02d", int(diff / 3600), int(diff / 60 % 60),
            int(diff % 60));
 }
+// Filter the history only. Full snapshots still drive session metrics and pagination.
+bool personalLoot(S item) {
+  if (equipmentTier(item))
+    return true;
+  constexpr S sheltoms[] = {L"Celesto", L"Mirage", L"Inferna", L"Enigma", L"Bellum",
+                             L"Ordo", L"Gemma", L"Purus", L"Veritas"};
+  for (S stone : sheltoms)
+    if (!lstrcmpi(item, stone))
+      return true;
+  return false;
+}
 void farmPage() {
   int i = selected;
   auto &ch = farm.row[i].ch;
@@ -145,7 +156,7 @@ void farmPage() {
     int x = 22 + j * 155;
     box(x, 285, 148, 63, panel, 8);
     S labels[] = {L"Sessão", L"EXP líquida", L"EXP / hora", L"Próximo nível",
-                  L"Drops / hora"};
+                  L"Drops totais / h"};
     txt(x + 12, 293, 130, labels[j], 12, muted, 1);
     wcscpy(a, L"—");
     if (r.start) {
@@ -176,12 +187,7 @@ void farmPage() {
   for (int k = 0; k < 4; k++)
     button(22 + k * 134, 357, 126, 32, titles[k], view == k ? 1 : 3,
            hover == 27 + k);
-  if (r.start) {
-    swprintf(a, 160, L"%d registros  •  Início Nv. %d  %.2f%%", ch.count, r.lvl,
-             r.pct);
-  } else
-    wsprintf(a, L"%d registros recentes", ch.count);
-  txt(550, 365, 246, a, 13, muted, 0, DT_RIGHT);
+  int filtered = 0;
   struct Group {
     int n, ix, roll, boss;
   };
@@ -189,8 +195,9 @@ void farmPage() {
   farmRows = 0;
   for (int j = 0; j < ch.count; j++) {
     auto &d = ch.list[j];
-    if (view == 2 && d.kind)
+    if ((view == 2 && d.kind) || !personalLoot(d.item))
       continue;
+    ++filtered;
     int k = 0;
     for (; k < farmRows; k++) {
       auto &ref = ch.list[list[k].ix];
@@ -210,6 +217,11 @@ void farmPage() {
     if (d.kind == 1)
       list[k].boss++;
   }
+  if (r.start)
+    swprintf(a, 160, L"%d filtrados • Início Nv. %d  %.2f%%", filtered, r.lvl, r.pct);
+  else
+    wsprintf(a, L"%d  •  Celesto ou superior e 80A/B", filtered);
+  txt(552, 365, 244, a, 13, muted, 0, DT_RIGHT);
   if (view == 1 || view == 2)
     for (int j = 1; j < farmRows; j++) {
       auto g = list[j];
@@ -223,8 +235,8 @@ void farmPage() {
   shown = max(1, (bottom - 429) / 36);
   offset = max(0, min(offset, farmRows - shown));
   box(0, 396, W, 28, 0x101723);
-  S cols[4][4] = {{L"Data e hora", L"Item", L"Origem", L"Mapa"},
-                  {L"Registros", L"Item", L"Fonte", L"Último mapa"},
+  S cols[4][4] = {{L"Data e hora", L"Item • Celesto+ e 80A/B", L"Origem", L"Mapa"},
+                  {L"Registros", L"Item • Celesto+ e 80A/B", L"Fonte", L"Último mapa"},
                   {L"Drops", L"Monstro", L"Último drop", L"Mapa"},
                   {L"Data", L"Drops de mobs", L"Boss direto", L"Roleta"}};
   int xs[] = {26, 158, 370, 547, 806};
@@ -232,7 +244,7 @@ void farmPage() {
     txt(xs[j], 401, xs[j + 1] - xs[j] - 10, cols[view][j], 13, muted, 1);
   if (!farmRows)
     txt(26, 431, 700,
-        ch.ok ? L"Sem registros neste filtro."
+        ch.ok ? L"Nenhum drop de Celesto ou superior e nenhum equipamento 80A/80B."
               : L"Aguardando o histórico do site…",
         14, muted);
   for (int j = 0; j < shown && j + offset < farmRows; j++) {
