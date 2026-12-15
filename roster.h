@@ -24,6 +24,13 @@ void pathsFarm() {
   wsprintf(farmStore, L"%s\\Farm26.dat", dataRoot);
   wsprintf(farmOut, L"%s\\Farm26.net", dataRoot);
   warn = GetPrivateProfileInt(L"Farm", L"Alertas", 1, farmIni) != 0;
+  // Old profiles with monitoring disabled stay paused until explicitly enabled.
+  int saved = GetPrivateProfileInt(L"Farm", L"AvisosMorte", -1, farmIni);
+  if (saved >= 0 && saved <= allNotices) {
+    warn = true;
+    deathNotices = saved;
+  } else
+    deathNotices = warn ? allNotices : 0;
   hd = GetPrivateProfileInt(L"Farm", L"Voz", 0, farmIni) != 0;
 }
 bool validStat(Stat &s) {

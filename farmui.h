@@ -1,6 +1,10 @@
 int visibleCards() { return max(1, min(3, names.n - selected / 3 * 3)); }
 int farmRows, shown;
 int farmHit(int x, int y) {
+  if (anyNick() && y >= 196 && y < 230) {
+    if (x >= 389 && x < 481) return 36;
+    if (x >= 487 && x < 626) return 37;
+  }
   if (names.n > 3 && y >= 196 && y < 230 && x >= 638 && x < 796)
     return x < 680 ? 34 : x >= 755 ? 35 : -1;
   if (y >= 73 && y < 180 && x >= 22 && x < 796)
@@ -129,8 +133,8 @@ void farmPage() {
   button(400, 244, 111, 32, job && runningFull ? L"Buscando…" : label, 0,
          hover == 26, 13);
   button(522, 244, 138, 32, L"Nova sessão", 0, hover == 25, 13);
-  button(671, 244, 124, 32, warn ? L"Avisos ativos" : L"Sem avisos",
-         warn ? 1 : 0, hover == 24, 13);
+  button(671, 244, 124, 32, deathNotices ? L"Silenciar mortes" : L"Ativar ambos",
+         deathNotices ? 0 : 1, hover == 24, 13);
   int count = 0;
   for (int j = 0; j < ch.count; j++)
     if (ch.list[j].at >= r.start && !ch.list[j].kind)
@@ -285,11 +289,15 @@ void farmPage() {
   } else
     wcscpy(a, mode);
   txt(196, bottom + 5, 485, a, 13, muted);
-  txt(196, bottom + 24, 486,
-      view == 2 ? L"Drops registrados por monstro e mapa. Abates totais "
-                  L"indisponíveis."
-                : L"Som de morte só em PvP confirmado • log local silencioso",
-      12, muted);
+  S hint = !warn ? L"Monitoramento de mortes pausado. Ative um aviso para retomar."
+           : !deathNotices ? L"Mortes sem avisos • a contagem continua para todos os personagens."
+           : deathNotices == pvpNotice ? L"Somente PvP confirmado • avisos do log local desligados."
+           : L"Mobs / log avisa só na tela. O jogo não distingue mobs de PvP no log.";
+  if (hover == 36) hint = L"PvP controla voz e aviso na tela para todos os personagens.";
+  if (hover == 37) hint = L"Vida zerada no log pode ser mob ou PvP. Este aviso não tem som.";
+  if (hover == 24 && deathNotices) hint = L"Silencia as mortes sem alterar os avisos de drops ou eventos.";
+  if (hover == 33) hint = L"O teste manual funciona mesmo com os avisos de morte silenciados.";
+  txt(196, bottom + 24, 486, hint, 12, muted);
   btn(31, 694, bottom + 7, 47, L"▲");
   btn(32, 747, bottom + 7, 47, L"▼");
 }

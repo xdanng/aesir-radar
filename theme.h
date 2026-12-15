@@ -194,8 +194,18 @@ void paint() {
   else
     banner(t);
   if (tab == 3) {
-    if (names.n)
-      txt(24, 201, 594, names.a[selected], 19, ink, 1);
+    if (names.n) {
+      txt(24, 201, 228, names.a[selected], 19, ink, 1);
+      txt(258, 204, 124, L"Avisos de morte", 14, muted, 1, DT_RIGHT);
+      for (int k = 0; k < 2; k++) {
+        int x = k ? 487 : 389, width = k ? 139 : 92;
+        bool enabled = deathNotices & (k ? logNotice : pvpNotice);
+        box(x, 196, width, 34, hover == 36+k ? 0x29384e : panel, 8);
+        toggle(x + 8, 203, enabled);
+        txt(x + 52, 203, width - 54, k ? L"Mobs / log" : L"PvP",
+            14, enabled ? ink : muted, 1);
+      }
+    }
     if (names.n > 3) {
       wchar_t page[48];
       wsprintf(page, L"%d / %d", selected / 3 + 1, (names.n + 2) / 3);

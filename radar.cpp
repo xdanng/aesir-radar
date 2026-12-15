@@ -174,7 +174,9 @@ void sort(I t) {
   scroll = max(0, min(scroll, num - limit));
 }
 void refresh() { InvalidateRect(win, 0, FALSE); }
+int visibleDeath = 0;
 void showMsg(int i, int n) {
+  visibleDeath = 0;
   ph = 78 + min(n, 10) * 21;
   RECT r;
   SystemParametersInfo(SPI_GETWORKAREA, 0, &r, 0);
@@ -452,7 +454,7 @@ void click(int id) {
   }
   if (id == 12 && tab == 3)
     return;
-  if (id == 12 || id >= 20 && id < 36) {
+  if (id == 12 || id >= 20 && id < 38) {
     if (id == 12) {
       agendaTab = tab;
       agendaRow = scroll;

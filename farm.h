@@ -51,7 +51,11 @@ struct Progress {
 } farm;
 wchar_t farmIni[MAX_PATH + 32], farmOut[MAX_PATH + 32],
     farmStore[MAX_PATH + 32];
+// Keep collection independent of the two notification preferences.
 bool warn = true, hd = false;
+constexpr int pvpNotice = 1, logNotice = 2, allNotices = pvpNotice | logNotice;
+int deathNotices = allNotices;
+I pvpMutedThrough = 0;
 int selected = 0, view = 0, offset = 0;
 I bootAt, lastPvp, nextFull, nextPoll;
 HANDLE job;
@@ -371,14 +375,17 @@ void farmLoad() {
 void deathWords(int i, wchar_t *out) {
   wsprintf(out, L"Atenção! %s morreu", names.a[i]);
 }
-void noticeDeath(int i, bool demo = false, S killer = L"") {
-
+void noticeDeath(int i, bool demo = false, S killer = L"", I eventAt = 0) {
+  int kind = i < 0 ? logNotice : pvpNotice;
   if (!demo) {
     if (i < 0) {
       farm.unknown++;
       farm.signal = now();
     } else
       farm.row[i].deaths++;
+    if (!(deathNotices & kind) ||
+        (i >= 0 && eventAt && eventAt <= pvpMutedThrough))
+      return;
   }
   wsprintf(msg, L"%s%s\r\n%s%.32s", demo ? L"Teste • " : L"",
            i < 0 ? L"Possível morte no jogo" : names.a[i],
@@ -387,6 +394,7 @@ void noticeDeath(int i, bool demo = false, S killer = L"") {
                      : L"Morte PvP",
            killer);
   showMsg(6, 2);
+  visibleDeath = demo ? 0 : kind;
   // The shared log does not distinguish a monster from a player.
   if (i >= 0) {
     wchar_t phrase[80];
@@ -409,7 +417,7 @@ void acceptFarm(Response &answer = ::answer) {
           k.at > now() + 60)
         continue;
       k.killer[47] = 0;
-      noticeDeath(k.who, false, k.killer);
+      noticeDeath(k.who, false, k.killer, k.at);
       changed = true;
     }
     lastPvp = newest;

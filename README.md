@@ -4,7 +4,11 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
-## Drops 80A e 80B na versão 2.8.0
+## Avisos de morte na versão 2.9.0
+
+Em **Meu farm**, use **PvP** para controlar a voz e o aviso de mortes confirmadas pelo servidor. **Mobs / log** controla o aviso visual de vida zerada. O log também pode registrar PvP, pois não identifica a causa. **Silenciar mortes** desativa os dois avisos sem interromper a contagem da sessão, os drops ou os alertas de eventos. A escolha vale para todos os personagens e fica salva no PC.
+
+## Drops 80A e 80B
 
 Abra **Drops 80A / 80B**, ative o monitoramento e marque estrelas em **Itens com áudio** ou no histórico. A lista de marcados fica salva neste PC. **Testar aviso** usa o último item marcado. Selecione Voz HD nas configurações para ouvir nome e categoria. A geração de voz usa um serviço online e reaproveita os áudios em disco.
 

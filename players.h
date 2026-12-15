@@ -1,5 +1,5 @@
 bool queueFarmVoice() {
-  if (!hd || !warn || synthProcess || !(p.sound == 1 || p.sound == 3))
+  if (!hd || !warn || !(deathNotices & pvpNotice) || synthProcess || !(p.sound == 1 || p.sound == 3))
     return false;
   while (farmVoice < names.n) {
     int i = farmVoice++;
@@ -15,20 +15,29 @@ bool queueFarmVoice() {
   }
   return false;
 }
-void enableAlerts(bool value) {
-  warn = value;
-  WritePrivateProfileString(L"Farm", L"Alertas", warn ? L"1" : L"0", farmIni);
-  endLog();
-  watching = false;
-  bootAt = now();
-  nextCheck = 0;
-  lastPvOk = 0;
-  if (warn) {
-    nextPoll = 0;
-    discoverLog();
-    beginLog();
-    readLive();
-    scanVoices(true);
+void setDeathNotices(int mask) {
+  wchar_t setting[] = {wchar_t(L'0' + mask), 0};
+  if (!WritePrivateProfileString(L"Farm", L"AvisosMorte", setting, farmIni)) {
+    MessageBox(win, L"Não foi possível salvar os avisos de morte.",
+               L"Meu farm", MB_ICONWARNING);
+    return;
+  }
+  bool resumed = (mask & pvpNotice) && !(deathNotices & pvpNotice);
+  deathNotices = mask;
+  if (visibleDeath && !(mask & visibleDeath)) {
+    KillTimer(pop, 4);
+    ShowWindow(pop, SW_HIDE);
+    visibleDeath = 0;
+  }
+  if (!warn && mask) {
+    warn = true;
+    bootAt = now();
+    nextCheck = nextPoll = 0;
+  }
+  if (resumed) {
+    // Ignore delayed PvP reports from the muted interval for display only.
+    pvpMutedThrough = now();
+    if (hd) scanVoices(true);
   }
 }
 #include "dialog.h"
@@ -49,7 +58,9 @@ void farmClick(int id) {
   } else if (id == 23 || (id >= 20 && id <= 22))
     DialogBox(app, MAKEINTRESOURCE(25), win, players);
   else if (id == 24)
-    enableAlerts(!warn);
+    setDeathNotices(deathNotices ? 0 : allNotices);
+  else if (id == 36 || id == 37)
+    setDeathNotices(deathNotices ^ (id == 36 ? pvpNotice : logNotice));
   else if (id == 25 &&
            MessageBox(win,
                       L"Zerar as métricas da sessão para todos os personagens? "
