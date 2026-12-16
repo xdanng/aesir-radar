@@ -8,10 +8,11 @@ struct Entry {
 constexpr Entry menuItems[] = {
     {1, L"Agenda", L"\xE787"},           {2, L"Bosses", L"\xE7FC"},
     {3, L"Eventos", L"\xE8D6"},          {12, L"Meu farm", L"\xE9D2"},
-    {14, L"Drops 80A / 80B", L"\xE7C1"}, {8, L"Testar alerta", L"\xE768"},
+    {14, L"Drops 80A / 80B", L"\xE7C1"}, {16, L"Celular", L"\xE8EA"}, {8, L"Testar alerta", L"\xE768"},
     {10, L"Sincronização", L"\xE895"},   {11, L"Configurações", L"\xE713"}};
 int menuY(int i) {
-  return i < 5 ? 94 + i * 45 + (i >= 3 ? 18 : 0) : height - 179 + (i - 5) * 42;
+  int step = height < 580 ? 41 : 45;
+  return i < 6 ? 94 + i * step + (i >= 3 ? 14 : 0) : height - 179 + (i - 6) * 42;
 }
 void sidebar() {
   bool wide = rail >= 162;
@@ -23,9 +24,9 @@ void sidebar() {
   divider(14, 65, rail - 28);
   if (wide)
     txt(23, 74, rail - 30, L"NAVEGAÇÃO", 11, muted, 1);
-  divider(16, 237, rail - 32);
+  divider(16, menuY(3) - 9, rail - 32);
   divider(16, height - 192, rail - 32);
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 9; i++) {
     auto &e = menuItems[i];
     int y = menuY(i);
     bool on = i == tab, over = hover == e.id;
@@ -57,7 +58,7 @@ int idx(int x, int y) {
     if (x >= 6 && x < rail - 6 && y >= height - 48 && y < height - 4)
       return 15;
     if (x >= 10 && x < rail - 10)
-      for (int i = 0; i < 8; i++)
+      for (int i = 0; i < 9; i++)
         if (y >= menuY(i) && y < menuY(i) + 38)
           return menuItems[i].id;
     return -1;

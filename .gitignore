@@ -39,3 +39,7 @@
 !/wish.h
 !/seen.h
 !/drop_catalog.h
+!/mobile.h
+!/mobileui.h
+!/qrcodegen.h
+!/qrcodegen.c

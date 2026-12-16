@@ -4,7 +4,28 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
-## Novidades da versão 2.10.0
+## Novidades da versão 2.11.0 · Notificações no celular
+
+O novo menu **Celular** envia avisos para Android e iPhone pelo [ntfy](https://ntfy.sh/). Você escolhe os personagens e os tipos de alerta. Pode silenciar o PvP no PC e continuar recebendo os avisos no celular.
+
+- **Mortes PvP** têm prioridade máxima no ntfy e identificam a vítima. O aviso também mostra o adversário, o mapa e o horário quando disponíveis.
+- **Vida zerada** usa o log local do jogo. Esse aviso é geral porque o log não identifica o personagem nem distingue uma morte por mob de uma morte PvP.
+- **Meus drops** inclui sheltoms de Celesto em diante e equipamentos 80A e 80B. **Subida de nível** também respeita a seleção de personagens.
+- **Itens marcados e drops gerais** usam as estrelas e o monitoramento de **Drops 80A / 80B**. Ative o monitoramento nessa janela para receber os avisos do servidor.
+- **Bosses e eventos** seguem os horários e as antecedências que você habilitou na agenda.
+
+### Como conectar
+
+1. Instale o [ntfy](https://ntfy.sh/) no celular e permita as notificações.
+2. No Radar, abra **Celular** e clique em **Gerar canal e QR Code**.
+3. No Android, leia o QR e abra o link no ntfy. No iPhone ou se o link não abrir, escolha **iPhone / manual**, copie o texto do QR e use **+** no ntfy para se inscrever nesse canal em **ntfy.sh**.
+4. Clique em **Enviar teste**. Quando receber a mensagem, escolha os avisos e os personagens e ative o interruptor no topo da janela.
+
+**Privacidade** — Os envios começam desligados em novas configurações. O canal gratuito tem um nome aleatório e é público. Quem souber o nome poderá ler e enviar mensagens. Os avisos passam pelo ntfy.sh e podem incluir nomes de personagens e dados do jogo. Guarde o QR em segredo. Se o compartilhar por engano, use **Trocar canal** e faça uma nova inscrição. **Desvincular** interrompe os próximos envios para o canal sem apagar as mensagens já enviadas.
+
+Mantenha o Radar aberto e conectado à internet, inclusive na bandeja. As notificações reaproveitam os dados da agenda e do Farm. O celular não precisa estar na mesma rede do PC.
+
+## Bandeja e histórico pessoal
 
 Em **Configurações**, desligue **Minimizar para a bandeja** para manter o Radar na barra de tarefas ao minimizar ou pressionar Esc. Clique em **Salvar**. A opção vem ligada e independe de **Iniciar com o Windows**.
 
@@ -38,5 +59,4 @@ Instale o Zig 0.13.0 no PATH. Abra o PowerShell 7 nesta pasta e execute `./local
 
 ## Componentes
 
-cJSON inclui a licença MIT nos arquivos originais. A fonte Grenze Gotisch usa a SIL Open Font License em OFL.txt. As dependências baixadas pelo script de compilação completa têm licenças próprias. O pacote não inclui marcas gráficas ou gravações do servidor.
-
+O gerador de QR Code [Nayuki 1.8.0](https://github.com/nayuki/QR-Code-generator/tree/v1.8.0/c) usa a licença MIT. Pressione F1 na janela Celular para consultá-la. cJSON inclui a licença MIT nos arquivos originais. A fonte Grenze Gotisch usa a SIL Open Font License em OFL.txt. As dependências baixadas pelo script de compilação completa têm licenças próprias. O pacote não inclui marcas gráficas ou gravações do servidor.

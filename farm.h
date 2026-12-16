@@ -220,6 +220,7 @@ bool farmRead(S path, void *dest, size_t n) {
 }
 #include "roster.h"
 #include "rare.h"
+#include "mobile.h"
 int fetchFarm(bool full, Response &answer, bool rare = false) {
   const auto &names = answer.who;
   answer.full = full;
@@ -375,7 +376,7 @@ void farmLoad() {
 void deathWords(int i, wchar_t *out) {
   wsprintf(out, L"Atenção! %s morreu", names.a[i]);
 }
-void noticeDeath(int i, bool demo = false, S killer = L"", I eventAt = 0) {
+void noticeDeath(int i, bool demo = false, S killer = L"", I eventAt = 0, S map = L"", I id = 0) {
   int kind = i < 0 ? logNotice : pvpNotice;
   if (!demo) {
     if (i < 0) {
@@ -383,6 +384,7 @@ void noticeDeath(int i, bool demo = false, S killer = L"", I eventAt = 0) {
       farm.signal = now();
     } else
       farm.row[i].deaths++;
+    Mobile::death(i,killer,eventAt,map,id);
     if (!(deathNotices & kind) ||
         (i >= 0 && eventAt && eventAt <= pvpMutedThrough))
       return;
@@ -417,7 +419,7 @@ void acceptFarm(Response &answer = ::answer) {
           k.at > now() + 60)
         continue;
       k.killer[47] = 0;
-      noticeDeath(k.who, false, k.killer, k.at);
+      noticeDeath(k.who, false, k.killer, k.at,k.map,k.id);
       changed = true;
     }
     lastPvp = newest;
@@ -439,6 +441,7 @@ void acceptFarm(Response &answer = ::answer) {
           if (s.xp != v.xp)
             r.changed = answer.stamp;
           r.last = answer.stamp;
+          if(v.found && farm.row[i].sync >= Mobile::enabledAt) Mobile::level(i,v.lvl,s.lvl);
           updateLevel(i, s, answer.levelSpan[i]);
           v.xp = s.xp;
           v.pct = s.pct;
@@ -448,6 +451,7 @@ void acceptFarm(Response &answer = ::answer) {
           changed = true;
         }
         if (s.ok && s.count >= 0 && s.count <= FD) {
+          Mobile::loot(i,v,s);
           // The feed is a snapshot. Preserve older records only beyond its time
           // boundary.
           int keep = 0;

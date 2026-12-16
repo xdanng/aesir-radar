@@ -186,6 +186,7 @@ void showMsg(int i, int n) {
   InvalidateRect(pop, 0, TRUE);
   SetTimer(pop, 4, 14000, 0);
 }
+namespace Mobile { void agenda(bool, S, int, I); }
 void schedule(bool notify) {
   I t = now(), soon = t + 8 * 86400;
   int cnt = 0, id = -1;
@@ -206,6 +207,8 @@ void schedule(bool notify) {
       if (notify && t >= last) {
         I x = next(e, max(last, t - 60) + lead);
         if (x - lead <= t && x >= t - 59) {
+          if (!testing)
+            Mobile::agenda(boss(i), e.name, minutes, x);
           if (cnt < 10 && (p.sound == 1 || p.sound == 3)) {
             if (*words)
               wcscat(words, L"|");
@@ -392,6 +395,7 @@ void icon(int i, int x, int y, int z) {
 #include "players.h"
 #include "world.h"
 #include "update.h"
+#include "mobileui.h"
 
 void tray() {
  Shell_NotifyIcon(NIM_ADD,&ni);
@@ -436,6 +440,10 @@ void autorun(bool toggle) {
             !lstrcmpi(val, path);
 }
 void click(int id) {
+  if (id == 16) {
+    Mobile::show();
+    return;
+  }
   if (id == 15) {
     Updates::start(true);
     return;
@@ -552,6 +560,9 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return 0;
   }
   switch (m) {
+  case Mobile::Done:
+    Mobile::complete((int)w, (unsigned)l);
+    return 0;
   case worldDone:
     worldResult((int)w);
     return 0;
@@ -911,6 +922,11 @@ int WINAPI WinMain(HINSTANCE a, HINSTANCE, LPSTR cmd, int) {
   initDaily();
   readAlarms();
   farmLoad();
+  if (!testing) {
+    Mobile::init();
+    if (Mobile::activeKind(Mobile::PvP) || Mobile::activeKind(Mobile::Local))
+      warn = true;
+  }
   motion = !alarms.noMotion;
   autorun(false);
   taskbar = RegisterWindowMessage(L"TaskbarCreated");

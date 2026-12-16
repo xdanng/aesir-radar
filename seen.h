@@ -94,6 +94,7 @@ void collectDrops(I t) {
     if (knownDrop(id) || d.time > t + 90)
       continue;
     bool fav = wanted(d);
+    Mobile::worldDrop(d,fav,id);
     if ((baseline && (!sinceWorld || d.time <= sinceWorld)) ||
         d.time < t - 86400 || (!fav && !bubbles)) {
       markSeen(id);
