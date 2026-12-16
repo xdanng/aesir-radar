@@ -295,7 +295,7 @@ void farmPage() {
       wcscpy(b, L"—");
     wsprintf(a, L"%s  •  PvP %s  •  Sinais locais: %d  (%s)", mode,
              blockUntil > t                  ? L"em pausa"
-             : lastPvOk && t - lastPvOk < 35 ? L"10 s"
+             : lastPvOk && t - lastPvOk < 35 ? L"4 s"
                                              : L"pendente",
              farm.unknown, b);
   } else

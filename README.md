@@ -4,7 +4,15 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
-## Novidades da versão 2.11.0 · Notificações no celular
+## Aesir Radar 2.11.1 · Alertas da agenda e PvP
+
+- A agenda usa o relógio do Windows com precisão de milissegundos. Uma verificação local a cada 15 segundos protege contra falhas do temporizador principal, inclusive na bandeja.
+- Ao voltar de uma pausa com o Radar aberto, ele recupera avisos atrasados em até cinco minutos. Para cada ocorrência, prioriza o lembrete mais recente e recalcula o tempo restante. Após o primeiro minuto do evento, descarta o aviso.
+- A sincronização e a edição da agenda preservam avisos pendentes. O Radar filtra repetições durante a sessão.
+- O histórico PvP passa a ser consultado a cada 4 segundos em condições normais, antes eram 10. O Radar aguarda a resposta da consulta anterior e respeita as pausas pedidas pelo servidor. O aviso depende de quando o site registra a morte.
+- O arquivo local `%LOCALAPPDATA%\AesirRadar\Agenda.log` registra disparos e falhas em UTC, sem nomes de personagens ou dados do celular. Ele recomeça ao atingir cerca de 32 KB.
+
+## Versão 2.11.0 · Notificações no celular
 
 O novo menu **Celular** envia avisos para Android e iPhone pelo [ntfy](https://ntfy.sh/). Você escolhe os personagens e os tipos de alerta. Pode silenciar o PvP no PC e continuar recebendo os avisos no celular.
 

@@ -187,8 +187,31 @@ void showMsg(int i, int n) {
   SetTimer(pop, 4, 14000, 0);
 }
 namespace Mobile { void agenda(bool, S, int, I); }
+// Bounded local diagnostics. Do not record names or mobile identifiers.
+void alarmLog(const char *status, int slot, int value) {
+  if (testing || !*dataRoot) return;
+  wchar_t path[MAX_PATH + 32];
+  wsprintf(path,L"%s\\Agenda.log",dataRoot);
+  FILE *f = _wfopen(path,L"ab");
+  if (!f) return;
+  fseek(f,0,SEEK_END);
+  if (ftell(f) >= 32768) {
+    fclose(f);
+    f = _wfopen(path,L"wb");
+    if (!f) return;
+  }
+  SYSTEMTIME st; GetSystemTime(&st);
+  fprintf(f,"%04u-%02u-%02uT%02u:%02u:%02uZ %s slot=%d value=%d\r\n",
+          st.wYear,st.wMonth,st.wDay,st.wHour,st.wMinute,st.wSecond,status,slot,value);
+  fclose(f);
+}
+I delivered[64][16];
 void schedule(bool notify) {
   I t = now(), soon = t + 8 * 86400;
+  // A replan may coincide with a pending timer, even during a daily sync.
+  if (last && alertAt && t >= alertAt) notify = true;
+  if (notify && alertAt && t - alertAt > 300)
+    alarmLog("overdue", -1, int(t - alertAt));
   int cnt = 0, id = -1;
   wchar_t pending[1024] = {}, words[3584] = {};
   for (int i = 0; i < cache.count; i++) {
@@ -205,23 +228,35 @@ void schedule(bool notify) {
       I a = next(e, t + lead) - lead;
       soon = min(soon, a);
       if (notify && t >= last) {
-        I x = next(e, max(last, t - 60) + lead);
-        if (x - lead <= t && x >= t - 59) {
+        I from = max(last, t - 301);
+        for (I x = next(e, from + lead); x - lead <= t; x = next(e, x)) {
+          I fire = x - lead;
+          if (fire <= delivered[i][j]) continue;
+          delivered[i][j] = fire;
+          // Prefer a later reminder for the same occurrence after a pause.
+          int closer = offsetAt(i, j + 1);
+          if (closer >= 0 && x - closer * 60 <= t) continue;
+          if (x < t - 59) {
+            alarmLog("expired", i, int(t - fire));
+            continue;
+          }
+          int remaining = int(max(0LL, x - t + 59) / 60);
+          alarmLog("dispatch", i, int(t - fire));
           if (!testing)
-            Mobile::agenda(boss(i), e.name, minutes, x);
+            Mobile::agenda(boss(i), e.name, remaining, x);
           if (cnt < 10 && (p.sound == 1 || p.sound == 3)) {
             if (*words)
               wcscat(words, L"|");
-            appendVoice(words, e, minutes);
+            appendVoice(words, e, remaining);
           }
           if (cnt++ < 10) {
             if (id < 0)
               id = i;
             wchar_t line[90];
             wchar_t when[30];
-            wsprintf(when, L"%d min", minutes);
+            wsprintf(when, L"%d min", remaining);
             wsprintf(line, L"%02d:%02d  %.24s • %s\r\n", int(x / 3600 % 24),
-                     int(x / 60 % 60), e.name, minutes ? when : L"Agora");
+                     int(x / 60 % 60), e.name, remaining ? when : L"Agora");
             wcscat(pending, line);
           }
         }
@@ -236,7 +271,12 @@ void schedule(bool notify) {
   last = t;
   alertAt = soon;
   KillTimer(win, 2);
-  SetTimer(win, 2, (UINT)((soon - t) * 1000), 0);
+  FILETIME ft; GetSystemTimeAsFileTime(&ft);
+  ULARGE_INTEGER ticks;
+  ticks.LowPart=ft.dwLowDateTime; ticks.HighPart=ft.dwHighDateTime;
+  I ms = (soon + 11644473600LL + 10800) * 1000 - I(ticks.QuadPart / 10000);
+  if (!SetTimer(win, 2, UINT(max(10LL, min(691200000LL, ms))), 0))
+    alarmLog("timer-error", -1, int(GetLastError()));
   refresh();
 }
 HDC dc;
@@ -673,6 +713,10 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     return 0;
   case WM_TIMER:
+    if (w == 52) {
+      if (alertAt && now() >= alertAt) schedule(true);
+      return 0;
+    }
     if (w == Updates::timer) {
       Updates::tick();
       return 0;
@@ -1046,6 +1090,7 @@ int WINAPI WinMain(HINSTANCE a, HINSTANCE, LPSTR cmd, int) {
   tray();
   Updates::init(strstr(cmd, "/updated") != nullptr);
   schedule(false);
+  SetTimer(win, 52, 15000, 0);
   startFarm();
   initWorld();
   daily();

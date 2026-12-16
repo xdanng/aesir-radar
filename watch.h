@@ -233,6 +233,7 @@ void finishPvp(int err) {
     lastPvOk = t;
     acceptFarm(pv);
   } else {
+    if (!failures) alarmLog("pvp-error", -1, err);
     failures = min(5, failures + 1);
     nextPoll = t + min(300, 10 << failures);
     if (pv.retry) {
@@ -246,7 +247,7 @@ void finishPvp(int err) {
 void pollNow(I t) {
   if (!warn || querying || !anyNick() || t < nextPoll || t < blockUntil)
     return;
-  nextPoll = t + 10;
+  nextPoll = t + 4;
   if (!prepareResponse(pv, false))
     return;
   querying = QueueUserWorkItem(pollPvp, 0, WT_EXECUTEDEFAULT) != 0;
