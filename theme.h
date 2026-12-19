@@ -92,7 +92,7 @@ void countdown(I t) {
   if (n < 0)
     n = 0;
   wsprintf(a, L"%02d:%02d:%02d", n / 3600, n / 60 % 60, n % 60);
-  txt(586, 98, 202, a, 37, ink, 1, DT_RIGHT, L"Segoe UI");
+  txt(586, 98, 202, a, 37, gold, 1, DT_RIGHT, L"Segoe UI");
 }
 void banner(I t) {
   box(0, 64, W, 126, 0x0d111b);
@@ -100,13 +100,19 @@ void banner(I t) {
   picture(60 + art, 210, 64, 394, 126, 394, 126);
   divider(0, 64, W);
   divider(0, 189, W);
-  box(0, 65, 4, 124, crimson);
+  // Engraved rule around the encounter portrait.
+  for(int side=0;side<2;side++){
+    int yy=side?188:65;
+    box(0,yy,818,1,0x5a4936);
+    box(24,yy,100,1,gold);box(694,yy,100,1,gold);
+    lineDiamond(130,yy,gold);lineDiamond(688,yy,gold);
+  }
   if (first < 0) {
     title(28, 93, 300, num ? L"Alertas desligados" : L"Sem eventos", 32);
     return;
   }
-  lineDiamond(32, 96, hot);
-  txt(46, 86, 225, tab==1 ? L"Próximo boss" : L"Próximo evento", 14, ice, 1);
+  lineDiamond(32,96,gold);
+  txt(46, 86, 225, boss(first) ? L"Próximo boss" : L"Próximo evento", 14, ice, 1);
   title(26, 101, 296, p.e[first].name, 33);
   S desc = first == 8 && !sameHours(p.e[first],base[8]) ? L"Hellsgate" : first == 6 && wcscmp(p.e[first].times, base[6].times)
                ? L"Team Death Match"
@@ -114,8 +120,18 @@ void banner(I t) {
            : first >= BEGIN_BOSS    ? L"Boss do Aesir"
            : first < 9              ? loc[first]
                                     : L"Evento personalizado";
-  txt(28, 149, 299, desc, 14, muted);
-  txt(585, 81, 201, L"Tempo restante", 13, ice, 1, DT_RIGHT);
+  txt(28, 144, 299, desc, 14, muted);
+  I alarm=0;
+  for(int k=0;k<16;k++){
+    int lead=offsetAt(first,k);if(lead<0)break;
+    I at=due[first]-60LL*lead;
+    if(at>t&&(!alarm||at<alarm))alarm=at;
+  }
+  wchar_t note[84];
+  if(alarm)wsprintf(note,L"Aviso %s às %02d:%02d",alarm/86400==t/86400?L"hoje":days[dow(alarm/86400)],int(alarm/3600%24),int(alarm/60%60));
+  else wcscpy(note,L"Último aviso já passou");
+  txt(28,164,296,note,13,gold,1);
+  txt(585, 81, 201, L"Tempo até o início", 13, ice, 1, DT_RIGHT);
   countdown(t);
   wchar_t a[120];
   wsprintf(a, L"%s às %02d:%02d   •   Brasília",
@@ -128,11 +144,12 @@ void rowPaint(int j, I t) {
   int i = order[j + scroll], y = top + j * row;
   auto &e = p.e[i];
   bool over = hover == 100 + i * 2 || hover == 101 + i * 2;
-  box(12, y, W - 24, row - 1, over ? 0x161f30 : bg, 7);
+  box(12, y, W - 24, row - 1, over ? 0x1c2838 : i==first ? 0x181b23 : bg, 7);
   if (over)
     box(13, y + 9, 3, row - 18, crimson, 2);
   divider(24, y + row - 1, W - 48);
-  icon(i, 26, y + 7, 39);
+  if(i==first)lineDiamond(19,y+26,gold);
+  icon(i,26,y+7,39);
   txt(80, y + 4, 205, e.name, 16, e.on ? ink : muted, 1);
   S r = e.days == 127  ? L"Todos os dias"
         : e.days == 62 ? L"Dias úteis"
@@ -150,7 +167,17 @@ void rowPaint(int j, I t) {
            due[i] / 86400 == t / 86400 ? L"Hoje" : days[dow(due[i] / 86400)],
            int(due[i] / 3600 % 24), int(due[i] / 60 % 60));
   txt(303, y + 16, 106, a, 15, e.on ? ice : muted, 1);
-  txt(420, y + 17, 191, e.times, 13, muted);
+  wchar_t times[144];wcscpy(times,e.times);
+  int count=0;for(S a=e.times;*a;a++)if(*a==L':')count++;
+  if(count>4){
+    I stamp=t;
+    for(int k=0;k<3;k++){
+      stamp=next(e,stamp);
+      wsprintf(times+6*k,L"%02d:%02d ",int(stamp/3600%24),int(stamp/60%60));
+    }
+    wsprintf(times+18,L" +%d",count-3);
+  }
+  txt(420,y+17,191,times,13,muted);
   formatOffsets(i, a, true);
   txt(615, y + 17, 127, e.on ? a : L"Desligado", 13, e.on ? ink : muted, 0,
       DT_CENTER);
@@ -163,13 +190,9 @@ void paint() {
   sidebar();
   SetViewportOrgEx(dc, rail, 0, 0);
   box(0, 0, W, height, bg);
+  if(tab>=4){SetViewportOrgEx(dc,0,0,0);return;}
   wchar_t status[90] = {};
   title(25, 12, 278, menuItems[tab].caption, 32);
-  if (rail < 162 && hover >= 0) {
-    for (auto &entry : menuItems)
-      if (hover == entry.id)
-        wcscpy(status, entry.caption);
-  }
   if (!*status) {
     if (tab == 3)
       wsprintf(status, L"%d %s", names.n,
@@ -179,14 +202,9 @@ void paint() {
     if (synthProcess)
       wcscpy(status, L"Gerando voz…");
   }
-  txt(203, 23, 277, status, 13, muted, 0, DT_RIGHT);
-  button(497, 14, 129, 36,
-         p.sound == 1 || p.sound == 3 ? L"Voz HD"
-         : p.sound == 2               ? L"Som"
-                                      : L"Sem som",
-         0, hover == 11);
-  glyph(507, 23, 15, p.sound ? L"\xE767" : L"\xE74F", ice);
-  glyph(600, 25, 11, L"\xE70D", muted);
+  txt(203,23,277,status,13,failed&&tab!=3?gold:muted,0,DT_RIGHT);
+  S soundLabels[]={L"Sem som",L"Tempo e nome",L"Som do Windows",L"Só o nome"};
+  button(497,14,129,36,soundLabels[p.sound],0,hover==11,13);
   button(640, 14, 156, 36, tab == 3 ? L"Personagens" : L"+ Novo evento", 2,
          hover == (tab == 3 ? 23 : 9), 15);
   if (tab == 3)
@@ -220,7 +238,7 @@ void paint() {
   }
   box(0, 190, W, 42, 0x101723);
   txt(26, 202, 210, L"Evento", 13, muted, 1);
-  txt(303, 202, 110, L"Próximo", 13, muted, 1);
+  txt(303, 202, 110, L"Próximo início", 13, muted, 1);
   txt(420, 202, 165, L"Horários", 13, muted, 1);
   txt(615, 202, 127, L"Avisos", 13, muted, 1, DT_CENTER);
   glyph(761, 204, 14, L"\xEA8F", muted);

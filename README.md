@@ -4,6 +4,19 @@ Acompanhe a agenda de bosses e eventos, receba alertas por voz e consulte estat�
 
 **[Baixar o executável estável](https://github.com/xdanng/aesir-radar/releases/latest/download/AesirRadar.exe)** · [Notas das versões](https://github.com/xdanng/aesir-radar/releases)
 
+## Aesir Radar 2.12.0 · Histórico por personagem
+
+### Drops 80A / 80B
+
+- Clique no nick de um drop ou em uma sugestão da busca para abrir o histórico na mesma janela. Fechar o painel preserva a busca e a posição da lista.
+- Confira a quantidade por item e categoria. Expanda o grupo para ver data, horário, mob e mapa quando disponíveis.
+- Busque por nick, item, mob ou mapa, inclusive com termos combinados e sem acentos.
+- Celular e Drops ficam integrados à navegação lateral. Celular mostra o estado do envio pelo ntfy.
+
+O histórico usa o recorte disponível ao abrir o painel, com até 50 registros do servidor. Entradas idênticas são contadas uma vez. Reabra o painel para ver os dados mais recentes. Não há consultas extras nem armazenamento adicional em disco.
+
+A atualização automática usa o canal oficial. Para instalar manualmente, baixe apenas AesirRadar.exe. O arquivo Radar.bin é usado pelo atualizador para verificar a assinatura.
+
 ## Aesir Radar 2.11.1 · Alertas da agenda e PvP
 
 - A agenda usa o relógio do Windows com precisão de milissegundos. Uma verificação local a cada 15 segundos protege contra falhas do temporizador principal, inclusive na bandeja.

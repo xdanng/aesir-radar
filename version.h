@@ -1,5 +1,5 @@
 #pragma once
-#define RADAR_VERSION L"2.11.1"
+#define RADAR_VERSION L"2.12.0"
 #ifndef RADAR_BUILD
-#define RADAR_BUILD 21101
+#define RADAR_BUILD 21200
 #endif

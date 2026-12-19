@@ -1,5 +1,54 @@
 constexpr int worldDone = WM_APP + 33, worldTimer = 33, rareW = 758,
-              rareH = 554, perView = 6;
+              rareH = 554, perView = 5;
+constexpr int dropRowsY = 236, dropRowHeight = 53;
+HWND dropSearch;
+wchar_t historyNick[48], suggestions[3][48];
+int suggestionCount;
+bool historyOpen;
+RarePage snapshot;
+struct HistoryGroup { int rows[50], count; } historyGroups[50];
+int historyCount, historyTotal, historyExpanded = -1, historyOffset;
+int historySize() {
+  return historyCount + (historyExpanded < 0 ? 0 : historyGroups[historyExpanded].count);
+}
+// Both paint and hit testing use negative indices for detail rows.
+int historyLine(int n) {
+  if (historyExpanded < 0 || n <= historyExpanded) return n;
+  auto &g = historyGroups[historyExpanded];
+  int i = n - historyExpanded - 1;
+  return i < g.count ? -1 - g.rows[i] : n - g.count;
+}
+void moveHistory(int delta) {
+  historyOffset = max(0, min(historyOffset + delta, historySize() - 4));
+}
+void openHistory(S nick) {
+  if (!*nick) return;
+  wcscpy(historyNick, nick);
+  snapshot = feed;
+  historyOpen = true;
+  historyExpanded = -1;
+  historyOffset = historyCount = historyTotal = 0;
+  for (int i = 0; i < snapshot.count; ++i) {
+    auto &r = snapshot.rows[i];
+    if (wcscmp(r.nick, nick) || (r.tier != 1 && r.tier != 2)) continue;
+    bool duplicate = false;
+    for (int j = 0; j < i; ++j)
+      if (sameRare(r, snapshot.rows[j])) { duplicate = true; break; }
+    if (duplicate) continue;
+    int g = 0;
+    for (; g < historyCount; ++g) {
+      auto &item = snapshot.rows[historyGroups[g].rows[0]];
+      if (item.tier == r.tier && !lstrcmpi(item.item, r.item)) break;
+    }
+    if (g == historyCount) historyGroups[historyCount++].count = 0;
+    auto &group = historyGroups[g];
+    group.rows[group.count++] = i;
+    ++historyTotal;
+  }
+}
+HBRUSH dropSearchBrush;
+HFONT dropSearchFont;
+wchar_t dropQuery[160];
 HWND world, flash;
 bool tracking, bubbles, hasBaseline, busyWorld, worldError, pinned;
 int pageStart, filterTier, dropHover, netFails, totalMatches;
@@ -49,6 +98,19 @@ void paintFlash() {
   txt(18, 76, 367, line, 13, muted);
 }
 int worldHit(int x, int y) {
+  if (!wishPanel && y >= 153 && y < 174 && x >= 300 && x < 732) {
+    int i = (x - 300) / 144;
+    if (i < suggestionCount) return 170 + i;
+  }
+  if (historyOpen && !wishPanel && x >= 330 && y >= 210 && y < 501) {
+    if (y < 244 && x >= 666) return 100;
+    if (y >= 465) return x >= 693 ? 102 : x >= 634 ? 101 : 0;
+    if (y >= 301 && y < 461) {
+      int n = historyOffset + (y - 301) / 40;
+      if (n < historySize() && historyLine(n) >= 0) return 110 + historyLine(n);
+    }
+    return 0;
+  }
   if (y >= 18 && y < 52 && x >= 556 && x < 734)
     return 1;
   if (y >= 74 && y < 108) {
@@ -87,13 +149,42 @@ int worldHit(int x, int y) {
       if (x >= 550 && x < 735)
         return 6;
     }
-    if (y >= 200 && y < 500 && x >= 695 && x < 740 &&
-        pageStart + (y - 200) / 50 < totalMatches)
-      return 40 + (y - 200) / 50;
+    if (y >= 174 && y < 205 && x >= 631 && x < 734)
+      return 15;
+    if (y >= dropRowsY && y < dropRowsY + perView * dropRowHeight &&
+        x >= 22 && x < 740) {
+      int row = (y - dropRowsY) / dropRowHeight;
+      if (pageStart + row < totalMatches)
+        return (x >= 690 ? 40 : x >= 83 && x < 330 && (y - dropRowsY) % dropRowHeight >= 26 && *feed.rows[visibleDrops[pageStart + row]].nick ? 70 : 60) + row;
+    }
   }
   if (y >= 509 && y < 543 && x >= 639 && x < 733)
     return x < 685 ? 7 : 8;
   return 0;
+}
+void dropDate(const RareItem &r, wchar_t *out) {
+  if (!r.time) {
+    wcscpy(out, L"Não informado");
+    return;
+  }
+  ULARGE_INTEGER ticks;
+  ticks.QuadPart = (r.time + 11644473600LL) * 10000000;
+  FILETIME ft{ticks.LowPart, ticks.HighPart};
+  SYSTEMTIME st{};
+  FileTimeToSystemTime(&ft, &st);
+  wsprintf(out, L"%02d/%02d/%04d", st.wDay, st.wMonth, st.wYear);
+}
+void dropDetails(HWND owner, const RareItem &r) {
+  wchar_t date[40], time[16] = {};
+  dropDate(r, date);
+  if (r.time && !r.dateOnly)
+    hm(r.time, time);
+  auto value = [](S text) { return *text ? text : L"Não informado"; };
+  wchar_t details[480];
+  swprintf(details, 480, L"%ls (80%ls)\r\n\r\nPersonagem   %ls\r\nData   %ls%ls%ls\r\nMob   %ls\r\nMapa   %ls",
+           r.item, r.tier == 1 ? L"A" : L"B", value(r.nick), date,
+           *time ? L" às " : L"", time, value(r.mob), value(r.map));
+  MessageBox(owner, details, L"Detalhes do drop", MB_OK);
 }
 void paintWorld() {
   initFont();
@@ -107,7 +198,7 @@ void paintWorld() {
   button(556, 18, 178, 34,
          tracking ? L"Monitoramento ativo" : L"Ativar monitoramento",
          tracking ? 1 : 2, dropHover == 1, 14);
-  wchar_t a[160], time[24], date[24];
+  wchar_t a[160], time[24];
   button(22, 74, 189, 34, L"Drops gerais", !wishPanel, dropHover == 9);
   wsprintf(a, L"★  Itens com áudio  (%d)", wishes.n);
   button(218, 74, 240, 34, a, wishPanel, dropHover == 10);
@@ -125,44 +216,117 @@ void paintWorld() {
         dropHover == 5 ? ink : muted, 1);
     toggle(558, 127, pinned);
     txt(605, 127, 141, L"Sempre no topo", 14, dropHover == 6 ? ink : muted, 1);
-    box(0, 169, rareW, 31, 0x111827);
-    int colX[] = {24, 133, 202, 429};
-    txt(688, 175, 57, L"Áudio", 13, muted, 1, DT_CENTER);
-    S labels[] = {L"Brasília", L"Tipo", L"Item e jogador", L"Monstro e mapa"};
-    for (int k = 0; k < 4; k++)
-      txt(colX[k], 175, k == 1 ? 66 : 218, labels[k], 13, muted, 1);
-    indexDrops();
+    txt(23, 153, 600, L"Buscar por nick, item, mob ou mapa", 13, ice, 1);
+    box(22, 174, 601, 32, face, 7);
+    button(631, 174, 103, 32, L"Limpar", 0, dropHover == 15);
+    box(0, 212, rareW, 24, 0x111827);
+    txt(24, 214, 306, L"Item / personagem", 13, muted, 1);
+    txt(340, 214, 230, L"Mob / mapa", 13, muted, 1);
+    txt(574, 214, 116, L"Data / Brasília", 13, muted, 1);
+    txt(688, 214, 57, L"Áudio", 13, muted, 1, DT_CENTER);
     for (int j = 0; j < perView && j + pageStart < totalMatches; j++) {
       auto &r = feed.rows[visibleDrops[pageStart + j]];
-      int y = 200 + j * 50;
-      hm(r.time, time);
-      dateLabel(r.time, date);
-      txt(24, y + 5, 95, time, 15, ink, 1);
-      txt(24, y + 26, 95, date, 12, muted);
-      paintMedal(r, 133, y + 12);
-      txt(202, y + 4, 216, r.item, 15, ink, 1);
-      txt(202, y + 25, 216, r.nick, 13, ice);
+      int y = dropRowsY + j * dropRowHeight;
+      if (dropHover == 60 + j)
+        box(22, y + 1, 716, dropRowHeight - 2, panel, 6);
+      paintMedal(r, 24, y + 12);
+      txt(83, y + 4, 247, r.item, 16, ink, 1);
+      txt(83, y + 27, 247, *r.nick ? r.nick : L"Não informado", 14,
+          *r.nick ? ice : muted);
+      wchar_t stamp[40];
+      dropDate(r, stamp);
+      txt(574, y + 5, 114, stamp, 14, r.time ? ink : muted, 1);
+      if (r.time && !r.dateOnly) {
+        hm(r.time, time);
+        txt(574, y + 27, 111, time, 13, muted);
+      }
       wsprintf(a, L"%s%s",
                r.source == 2 ? L"Roleta • "
                : r.source    ? L"Boss • "
                              : L"",
-               *r.mob ? r.mob : L"—");
-      txt(429, y + 4, 258, a, 14, r.source ? gold : ink, 1);
-      txt(429, y + 25, 258, *r.map ? r.map : L"—", 13, muted);
+               *r.mob ? r.mob : L"Não informado");
+      txt(340, y + 5, 224, a, 14, *r.mob ? (r.source ? gold : ink) : muted, 1);
+      txt(340, y + 27, 224, *r.map ? r.map : L"Não informado", 13, muted);
       bool selected = wanted(r);
       txt(695, y + 10, 43, selected ? L"★" : L"☆", 21,
           selected || dropHover == 40 + j ? gold : muted, 0, DT_CENTER,
           L"Segoe UI Symbol");
-      divider(22, y + 49, 713);
+      divider(22, y + dropRowHeight - 1, 713);
     }
     if (!totalMatches)
       txt(25, 280, 708,
-          !tracking ? L"Ative o monitoramento para consultar o servidor."
+          *dropQuery ? L"Nenhum drop encontrado. Use Limpar para remover a busca."
+          : !tracking ? L"Ative o monitoramento para consultar o servidor."
           : worldError
               ? L"Não foi possível atualizar. Nova tentativa automática."
           : !hasBaseline ? L"Consultando o servidor…"
                          : L"Nenhum item deste tipo nos últimos registros.",
           16, muted, 0, DT_CENTER);
+  }
+  suggestionCount = 0;
+  if (!wishPanel && *dropQuery) {
+    for (int i = 0; i < totalMatches && suggestionCount < 3; ++i) {
+      S nick = feed.rows[visibleDrops[i]].nick;
+      if (!*nick) continue;
+      int k = 0;
+      while (k < suggestionCount && wcscmp(suggestions[k], nick)) ++k;
+      if (k != suggestionCount) continue;
+      wcscpy(suggestions[suggestionCount++], nick);
+      button(300 + k * 144, 153, 140, 20, nick, false, dropHover == 170 + k, 12);
+    }
+  }
+  if (historyOpen && !wishPanel) {
+    box(330, 210, 428, 291, panel, 8);
+    txt(343, 215, 228, historyNick, 18, ice, 1);
+    wchar_t line[180];
+    wsprintf(line, L"%d drops", historyTotal);
+    txt(575, 218, 90, line, 14, ink, 1);
+    button(666, 214, 77, 28, L"Fechar", false, dropHover == 100, 13);
+    txt(343, 243, 395, L"Histórico registrado pelo Radar", 14, gold, 1);
+    int lo = -1, hi = -1;
+    for (int g = 0; g < historyCount; ++g)
+      for (int j = 0; j < historyGroups[g].count; ++j) {
+        int i = historyGroups[g].rows[j];
+        I t = snapshot.rows[i].time;
+        if (!t) continue;
+        if (lo < 0 || t < snapshot.rows[lo].time) lo = i;
+        if (hi < 0 || t > snapshot.rows[hi].time) hi = i;
+      }
+    auto stamp = [](const RareItem &r, wchar_t *out) {
+      dropDate(r, out);
+      if (r.time && !r.dateOnly) {
+        wchar_t clock[16]; hm(r.time, clock);
+        wcscat(out, L" "); wcscat(out, clock);
+      }
+    };
+    if (lo >= 0) {
+      wchar_t begin[48], end[48];
+      stamp(snapshot.rows[lo], begin); stamp(snapshot.rows[hi], end);
+      wsprintf(line, L"Datas disponíveis: %s – %s", begin, end);
+    } else wcscpy(line, L"Período: Não informado");
+    txt(343, 267, 400, line, 13, muted);
+    if (!historyTotal) txt(343, 310, 390, L"Nenhum drop registrado.", 14, muted);
+    for (int j = 0; j < 4 && historyOffset + j < historySize(); ++j) {
+      int g = historyLine(historyOffset + j), y = 301 + j * 40;
+      if (g >= 0) {
+        auto &group = historyGroups[g];
+        auto &r = snapshot.rows[group.rows[0]];
+        box(340, y, 405, 37, dropHover == 110 + g ? bg : face, 6);
+        txt(349, y + 7, 20, g == historyExpanded ? L"−" : L"+", 16, ice);
+        txt(372, y + 8, 273, *r.item ? r.item : L"Não informado", 14, ink, 1);
+        wsprintf(line, L"80%c   ×%d", r.tier == 1 ? 'A' : 'B', group.count);
+        txt(650, y + 8, 90, line, 14, gold, 1);
+      } else {
+        auto &r = snapshot.rows[-1 - g];
+        stamp(r, line);
+        txt(350, y, 150, line, 13, ink);
+        txt(505, y, 230, *r.mob ? r.mob : L"Não informado", 13, ice);
+        txt(350, y + 18, 388, *r.map ? r.map : L"Não informado", 13, muted);
+      }
+    }
+    txt(343, 471, 284, L"Recorte ao abrir • até 50 registros", 13, muted);
+    button(634, 465, 53, 30, L"↑", false, dropHover == 101);
+    button(693, 465, 53, 30, L"↓", false, dropHover == 102);
   }
   divider(0, 501, rareW);
   hm(latestWorld, time);
@@ -346,13 +510,65 @@ void saveWorld() {
   WritePrivateProfileString(L"Drops", L"Popups", bubbles ? L"1" : L"0",
                             prefsPath);
 }
+LRESULT CALLBACK dropSearchProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+  auto original = reinterpret_cast<WNDPROC>(GetWindowLongPtr(h, GWLP_USERDATA));
+  if (m == WM_MOUSEWHEEL)
+    return SendMessage(GetParent(h), m, w, l);
+  if (m == WM_KEYDOWN && w == 'A' && GetKeyState(VK_CONTROL) < 0) {
+    SendMessage(h, EM_SETSEL, 0, -1);
+    return 0;
+  }
+  if (m == WM_KEYDOWN && w == VK_ESCAPE) {
+    if (*dropQuery) SetWindowText(h, L"");
+    else SetFocus(GetParent(h));
+    return 0;
+  }
+  return CallWindowProc(original, h, m, w, l);
+}
 LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
   if (m == WM_CREATE) {
     SetWindowLongPtr(h, GWLP_USERDATA,
                      (LONG_PTR)((CREATESTRUCT *)l)->lpCreateParams);
+    if (!GetWindowLongPtr(h, GWLP_USERDATA)) {
+      dropSearch = CreateWindowEx(0, L"EDIT", dropQuery,
+          WS_CHILD | (wishPanel ? 0 : WS_VISIBLE) | WS_TABSTOP | ES_AUTOHSCROLL,
+          34, 178, 579, 22, h, (HMENU)101, app, nullptr);
+      if (dropSearch) {
+        dropSearchFont = CreateFont(-16, 0, 0, 0, FW_NORMAL, 0, 0, 0,
+                                    DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+        SendMessage(dropSearch, WM_SETFONT,
+                    (WPARAM)(dropSearchFont ? dropSearchFont : GetStockObject(DEFAULT_GUI_FONT)), FALSE);
+        SendMessage(dropSearch, EM_SETLIMITTEXT, 159, 0);
+
+        auto original = SetWindowLongPtr(dropSearch, GWLP_WNDPROC, (LONG_PTR)dropSearchProc);
+        SetWindowLongPtr(dropSearch, GWLP_USERDATA, original);
+      }
+    }
     return 0;
   }
   bool toast = GetWindowLongPtr(h, GWLP_USERDATA) != 0;
+  if (!toast && m == WM_COMMAND && (HWND)l == dropSearch && HIWORD(w) == EN_CHANGE) {
+    GetWindowText(dropSearch, dropQuery, 160);
+    indexDrops();
+    historyOpen = false;
+    RECT history{0, 153, rareW, rareH};
+    InvalidateRect(h, &history, FALSE);
+    return 0;
+  }
+  if (!toast && m == WM_CTLCOLOREDIT && (HWND)l == dropSearch) {
+    auto target = (HDC)w;
+    SetTextColor(target, col(ink));
+    SetBkColor(target, col(face));
+    if (!dropSearchBrush) dropSearchBrush = CreateSolidBrush(col(face));
+    return (LRESULT)dropSearchBrush;
+  }
+  if (!toast && m == WM_DESTROY) {
+    if (dropSearchBrush) DeleteObject(dropSearchBrush);
+    dropSearchBrush = nullptr;
+    if (dropSearchFont) DeleteObject(dropSearchFont);
+    dropSearchFont = nullptr;
+    dropSearch = nullptr;
+  }
   if (m == WM_ERASEBKGND)
     return 1;
   if (m == WM_PAINT) {
@@ -386,12 +602,17 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     return DefWindowProc(h, m, w, l);
   }
+  if (historyOpen && m == WM_KEYDOWN && w == VK_ESCAPE) {
+    historyOpen = false; updateWorld(); return 0;
+  }
   if (m == WM_CLOSE || (m == WM_KEYDOWN && w == VK_ESCAPE)) {
-    ShowWindow(h, SW_HIDE);
+    if(GetParent(h)==win)PostMessage(win,WM_KEYDOWN,VK_ESCAPE,0);
+    else ShowWindow(h, SW_HIDE);
     return 0;
   }
   if (m == WM_MOUSEWHEEL) {
-    if (wishPanel)
+    if (historyOpen && !wishPanel) moveHistory(GET_WHEEL_DELTA_WPARAM(w) > 0 ? -1 : 1);
+    else if (wishPanel)
       wishPage = max(0, min(wishPage + (GET_WHEEL_DELTA_WPARAM(w) > 0 ? -1 : 1),
                             max(0, (wishCount - 1) / 12)));
     else {
@@ -414,6 +635,19 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
   }
   if (m == WM_LBUTTONUP) {
     int k = worldHit(GET_X_LPARAM(l), GET_Y_LPARAM(l));
+    if (k == 100) historyOpen = false;
+    if (k == 101 || k == 102) moveHistory(k == 101 ? -4 : 4);
+    if (k >= 70 && k < 70 + perView)
+      openHistory(feed.rows[visibleDrops[pageStart + k - 70]].nick);
+    if (k >= 170 && k < 170 + suggestionCount) openHistory(suggestions[k - 170]);
+    if (k >= 110 && k < 110 + historyCount) {
+      int g = k - 110;
+      historyExpanded = historyExpanded == g ? -1 : g;
+      historyOffset = g;
+      moveHistory(0);
+    }
+    if (k >= 70) SetFocus(h);
+    if (k == 7 || k == 8 || (k >= 2 && k <= 4) || k == 10) historyOpen = false;
     if (k == 1) {
       startWorld(!tracking);
       saveWorld();
@@ -432,7 +666,7 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     if (k == 6) {
       pinned = !pinned;
-      SetWindowPos(h, pinned ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+      SetWindowPos(GetParent(h)==win?win:h, pinned ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
                    SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
     }
     if (k == 7 || k == 8) {
@@ -441,8 +675,17 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
       else
         pageStart += k == 7 ? -perView : perView;
     }
-    if (k == 9 || k == 10)
+    if (k == 9 || k == 10) {
       wishPanel = k == 10;
+      if (dropSearch)
+        ShowWindow(dropSearch, wishPanel ? SW_HIDE : SW_SHOWNA);
+    }
+    if (k == 15 && dropSearch) {
+      SetWindowText(dropSearch, L"");
+      SetFocus(dropSearch);
+    }
+    if (k >= 60 && k < 60 + perView && pageStart + k - 60 < totalMatches)
+      dropDetails(h, feed.rows[visibleDrops[pageStart + k - 60]]);
     if (k >= 11 && k <= 13) {
       wishFilter = k == 13 ? 0 : k - 10;
       wishPage = 0;
@@ -452,7 +695,7 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
       auto &item = options[wishPage * 12 + k - 20];
       chooseWish(item.name, item.tier);
     }
-    if (k >= 40 && k < 46 && pageStart >= 0 &&
+    if (k >= 40 && k < 40 + perView && pageStart >= 0 &&
         pageStart + k - 40 < totalMatches) {
       auto &item = feed.rows[visibleDrops[pageStart + k - 40]];
       chooseWish(item.item, item.tier);
@@ -487,19 +730,16 @@ LRESULT CALLBACK worldProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 void showWorld() {
   if (!world) {
-    DWORD style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-    RECT r{0, 0, rareW, rareH};
-    AdjustWindowRect(&r, style, FALSE);
+    DWORD style = WS_CHILD | WS_CLIPCHILDREN;
+    RECT r{0,0,rareW,rareH};
     world = CreateWindow(L"RadarWorld",
                          L"Aesir Radar  •  Drops 80A e 80B"
                          ,
-                         style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left,
-                         r.bottom - r.top, 0, 0, app, 0);
+                         style, rail+24, 0, rareW, rareH, win, 0, app, 0);
     if (!world)
       return;
     darkFrame(world);
   }
-  ShowWindow(world, SW_RESTORE);
-  SetForegroundWindow(world);
+  SetWindowPos(world, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   updateWorld();
 }

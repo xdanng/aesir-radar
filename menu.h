@@ -32,6 +32,10 @@ void sidebar() {
     bool on = i == tab, over = hover == e.id;
     if (on || over)
       box(10, y, rail - 20, 38, on ? 0x222e44 : face, 9);
+    if(i==5){
+      int state=Mobile::signalState();
+      box(rail-26,y+14,9,9,state>0?0x51e2a4:state<0?hot:gold,9);
+    }
     if (on)
       box(10, y + 8, 3, 22, hot, 3);
     glyph(wide ? 19 : (rail - 24) / 2, y + 9, 17, e.icon,
@@ -47,7 +51,7 @@ void sidebar() {
   glyph(wide ? 11 : (rail - 22) / 2, height - (wide ? 36 : 44), 16,
         L"\xE72C", over ? ink : ice);
   if (wide) {
-    txt(36, height - 44, rail - 43, L"Verificar atualizações",
+    txt(36, height - 44, rail - 43, L"Verificar atualização",
         rail >= 190 ? 13 : 12, ink, 1);
     txt(36, height - 26, rail - 43, L"Versão " RADAR_VERSION, 12, ice);
   } else
@@ -63,6 +67,7 @@ int idx(int x, int y) {
           return menuItems[i].id;
     return -1;
   }
+  if(tab>=4)return -1;
   x -= rail;
   if (y >= 13 && y < 51) {
     if (x >= 640 && x < 796)

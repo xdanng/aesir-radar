@@ -3,6 +3,7 @@ struct RareItem {
   I time;
   wchar_t item[96], nick[48], mob[64], map[76];
   int tier, source;
+  bool dateOnly;
 };
 struct RarePage {
   RareItem rows[50];
@@ -25,9 +26,10 @@ void parseWorld(J root) {
   J e;
   cJSON_ArrayForEach(e, entries) {
     RareItem d = {};
-    if (!decodeText(field(e, "item"), d.item, 96) ||
-        !decodeText(field(e, "player"), d.nick, 48))
+    if (!decodeText(field(e, "item"), d.item, 96))
       continue;
+    if (!decodeText(field(e, "player"), d.nick, 48))
+      d.nick[0] = 0;
     d.tier = equipmentTier(d.item);
     if (!d.tier)
       continue;
@@ -36,10 +38,23 @@ void parseWorld(J root) {
     while (tag > d.item && tag[-1] == ' ')
       *--tag = 0;
     d.time = fromServer(str(field(e, "at")));
-    if (!d.time || !*d.item)
+    if (!*d.item)
       continue;
-    decodeText(field(e, "monster"), d.mob, 64);
-    decodeText(field(e, "map"), d.map, 76);
+    if (!d.time) {
+      const char *day = str(field(e, "at"));
+      if (!day || strlen(day) != 10)
+        day = str(field(e, "day"));
+      if (day && strlen(day) == 10) {
+        char date[20];
+        snprintf(date, sizeof date, "%.10s 00:00:00", day);
+        d.time = fromServer(date);
+        d.dateOnly = d.time != 0;
+      }
+    }
+    if (!decodeText(field(e, "monster"), d.mob, 64))
+      d.mob[0] = 0;
+    if (!decodeText(field(e, "map"), d.map, 76))
+      d.map[0] = 0;
     d.source = cJSON_IsTrue(field(e, "roulette")) ? 2
                : cJSON_IsTrue(field(e, "boss"))   ? 1
                                                   : 0;

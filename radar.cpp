@@ -461,6 +461,7 @@ void minimizeRadar() {
   }
 }
 void autorun(bool toggle) {
+
   wchar_t path[MAX_PATH + 24] = {}, val[MAX_PATH + 24] = {};
   path[0] = '"';
   GetModuleFileName(0, path + 1, MAX_PATH);
@@ -481,7 +482,7 @@ void autorun(bool toggle) {
 }
 void click(int id) {
   if (id == 16) {
-    Mobile::show();
+    tab=5;hover=-1;Mobile::show();if(world)ShowWindow(world,SW_HIDE);refresh();
     return;
   }
   if (id == 15) {
@@ -489,8 +490,13 @@ void click(int id) {
     return;
   }
   if (id == 14) {
-    showWorld();
+    tab=4;hover=-1;showWorld();if(Mobile::panelWin)ShowWindow(Mobile::panelWin,SW_HIDE);refresh();
     return;
+  }
+  if(id==12||(id>=1&&id<=3)){
+    if(world)ShowWindow(world,SW_HIDE);
+    if(Mobile::panelWin)ShowWindow(Mobile::panelWin,SW_HIDE);
+    if(tab>=4)tab=0;
   }
   if (id == 13 && tab == 3) {
     tab = agendaTab;
@@ -555,8 +561,8 @@ void click(int id) {
     int i = sel % 64, j = sel / 64;
     if (i < 0 || i >= 64 || !active(i))
       return;
-    wsprintf(msg, L"Teste  •  %.30s", p.e[i].name);
-    showMsg(i, 1);
+    wsprintf(msg,L"Teste de %.40s\r\nAviso automático %s",p.e[i].name,p.e[i].on?L"ligado":L"desligado");
+    showMsg(i,2);
     wchar_t testWords[64] = {};
     appendVoice(testWords, p.e[i], offsetAt(i, j));
     announce(testWords);
@@ -593,6 +599,7 @@ void click(int id) {
   }
   refresh();
 }
+#include "keys.h"
 UINT taskbar;
 LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   if (m == taskbar && taskbar) {
@@ -600,6 +607,14 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return 0;
   }
   switch (m) {
+  case WM_DRAWITEM: return TRUE;
+  case WM_COMMAND:{
+    int idxKey=LOWORD(w)-3000;
+    if(idxKey>=0&&idxKey<usedKeys&&keys[idxKey].h==(HWND)l&&HIWORD(w)==BN_CLICKED){
+      int id=keys[idxKey].id;click(id);refresh();
+    }
+    return 0;
+  }
   case Mobile::Done:
     Mobile::complete((int)w, (unsigned)l);
     return 0;
@@ -615,6 +630,15 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   case WM_PAINT: {
     PAINTSTRUCT ps;
     auto d = BeginPaint(h, &ps);
+    // Embedded panels paint their own pixels. The main window still paints
+    // beneath its transparent keyboard controls on Agenda and Meu farm.
+    HWND section = tab == 4 ? world : tab == 5 ? Mobile::panelWin : nullptr;
+    if (section && IsWindowVisible(section)) {
+      RECT bounds;
+      GetWindowRect(section, &bounds);
+      MapWindowPoints(HWND_DESKTOP, h, reinterpret_cast<POINT *>(&bounds), 2);
+      ExcludeClipRect(d, bounds.left, bounds.top, bounds.right, bounds.bottom);
+    }
     dc = CreateCompatibleDC(d);
     OffsetRect(&ps.rcPaint, -rail, 0);
     if (tab == 3 && ps.rcPaint.left == 32 && ps.rcPaint.right == 165 &&
@@ -633,7 +657,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       EndPaint(h, &ps);
       return 0;
     }
-    if (tab != 3 && ps.rcPaint.left == 583 && ps.rcPaint.right == 794 &&
+    if (keyIndex<0 && rail>=162 && tab < 3 && ps.rcPaint.left == 583 && ps.rcPaint.right == 794 &&
         first >= 0 && due[first] > now()) {
       auto b = CreateCompatibleBitmap(d, 211, 49);
       auto old = SelectObject(dc, b);
@@ -647,7 +671,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       EndPaint(h, &ps);
       return 0;
     }
-    if (tab != 3 && ps.rcPaint.left == 746 && ps.rcPaint.right == 796 &&
+    if (keyIndex<0 && rail>=162 && tab < 3 && ps.rcPaint.left == 746 && ps.rcPaint.right == 796 &&
         ps.rcPaint.bottom - ps.rcPaint.top == 26) {
 
       auto b = CreateCompatibleBitmap(d, 50, 26);
@@ -667,7 +691,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       EndPaint(h, &ps);
       return 0;
     }
-    if (tab != 3 && ps.rcPaint.top >= top &&
+    if (keyIndex<0 && rail>=162 && tab < 3 && ps.rcPaint.top >= top &&
         ps.rcPaint.bottom <= top + row * limit && ps.rcPaint.left == 12 &&
         ps.rcPaint.right == W - 12) {
       auto b = CreateCompatibleBitmap(d, W, row);
@@ -695,6 +719,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     auto bm = CreateCompatibleBitmap(d, appWidth(), height);
     auto old = SelectObject(dc, bm);
     paint();
+    buildKeys();
     BitBlt(d, 0, 0, appWidth(), height, dc, 0, 0, SRCCOPY);
     SelectObject(dc, old);
     DeleteObject(bm);
@@ -741,6 +766,8 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       }
       return 0;
     }
+    if (w == 1 && tab >= 4)
+      return 0;
     if (w == 6) {
       phase += 3;
       int id = sliding;
@@ -821,6 +848,14 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     refresh();
     return 0;
   case WM_LBUTTONUP:
+    SetFocus(win);
+    if(tab<3 && GET_X_LPARAM(l)>=rail+420 && GET_X_LPARAM(l)<rail+611){
+      int id=idx(GET_X_LPARAM(l),GET_Y_LPARAM(l));
+      if(id>=100 && wcslen(p.e[(id-100)/2].times)>23){
+        auto &e=p.e[(id-100)/2];
+        MessageBox(win,e.times,e.name,MB_OK|MB_ICONINFORMATION);return 0;
+      }
+    }
     click(idx(GET_X_LPARAM(l), GET_Y_LPARAM(l)));
     return 0;
   case WM_MOUSEWHEEL:
@@ -829,10 +864,20 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       refresh();
       return 0;
     }
+    if(tab>=4)return 0;
     scroll += GET_WHEEL_DELTA_WPARAM(w) > 0 ? -1 : 1;
     refresh();
     return 0;
   case WM_KEYDOWN:
+    if(w==VK_F2 && keyIndex>=0 && keyIndex<usedKeys && keys[keyIndex].id>=100){
+      auto &e=p.e[(keys[keyIndex].id-100)/2];MessageBox(win,e.times,e.name,MB_OK|MB_ICONINFORMATION);return 0;
+    }
+    if(w==VK_TAB&&usedKeys){
+      int dir=GetKeyState(VK_SHIFT)<0?-1:1;
+      int ix=keyIndex<0?(dir>0?0:usedKeys-1):(keyIndex+usedKeys+dir)%usedKeys;
+      SetFocus(keys[ix].h);return 0;
+    }
+    if((w==VK_NEXT||w==VK_PRIOR)&&tab!=3){click(w==VK_NEXT?6:5);return 0;}
     if (w == VK_ESCAPE)
       ShowWindow(win, SW_MINIMIZE);
     if (w == VK_DOWN || w == VK_UP) {
@@ -841,6 +886,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         refresh();
         return 0;
       }
+      if(tab>=4)return 0;
       scroll += w == VK_UP ? -1 : 1;
       refresh();
     }
@@ -860,12 +906,11 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
       int k = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, a.x, a.y, 0,
                              h, 0);
       DestroyMenu(menu);
-      if (k == 1)
-        openWin();
+      if (k == 1) { openWin(); click(1); }
       if (k == 4)
         Updates::start(true);
       if (k == 3)
-        showWorld();
+        { openWin(); click(14); }
       if (k == 2)
         DestroyWindow(h);
     }
@@ -987,7 +1032,7 @@ int WINAPI WinMain(HINSTANCE a, HINSTANCE, LPSTR cmd, int) {
   RECT r;
   SystemParametersInfo(SPI_GETWORKAREA, 0, &r, 0);
   limit = max(3, min(9, (r.bottom - r.top - 365) / row));
-  height = max(554, top + 50 + limit * row);
+  height = max(Mobile::Height, top + 50 + limit * row);
   rail = r.right - r.left >= 1040 ? 190 : r.right - r.left >= 1000 ? 164 : 64;
   RECT q{0, 0, appWidth(), height};
   AdjustWindowRect(&q, style, 0);

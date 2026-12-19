@@ -138,10 +138,31 @@ void buildOptions() {
   wishPage = max(0, min(wishPage, max(0, (wishCount - 1) / 12)));
 }
 int visibleDrops[50];
+bool matchesDrop(const RareItem &item, S query) {
+  const S fields[] = {item.nick, item.item, item.mob, item.map};
+  while (*query) {
+    while (iswspace(*query)) ++query;
+    if (!*query) break;
+    S end = query;
+    while (*end && !iswspace(*end)) ++end;
+    bool found = false;
+    for (S field : fields)
+      if (*field && FindNLSStringEx(LOCALE_NAME_INVARIANT,
+                                   FIND_FROMSTART | NORM_IGNORECASE | NORM_IGNORENONSPACE,
+                                   field, -1, query, int(end - query),
+                                   nullptr, nullptr, nullptr, 0) >= 0) {
+        found = true;
+        break;
+      }
+    if (!found) return false;
+    query = end;
+  }
+  return true;
+}
 void indexDrops() {
   totalMatches = 0;
   for (int i = 0; i < feed.count; i++)
-    if (!filterTier || feed.rows[i].tier == filterTier)
+    if ((!filterTier || feed.rows[i].tier == filterTier) && matchesDrop(feed.rows[i], dropQuery))
       visibleDrops[totalMatches++] = i;
   pageStart = max(0, min(pageStart, max(0, totalMatches - perView)));
 }
@@ -185,6 +206,10 @@ void ageLabel(wchar_t *dst) {
   }
   if (!feed.count) {
     wcscpy(dst, L"Aguardando drops");
+    return;
+  }
+  if (!feed.rows[0].time || feed.rows[0].dateOnly) {
+    wsprintf(dst, L"%d registros carregados", feed.count);
     return;
   }
   I dt = max(0LL, now() - feed.rows[0].time);

@@ -86,9 +86,12 @@ void collectDrops(I t) {
   int lastGeneral = -1, ordinary = 0;
   for (int j = 0; j < incoming.count; j++) {
     auto &d = incoming.rows[j];
+    // Show incomplete records in the history without making them alertable.
+    if (!d.time || d.dateOnly || !*d.nick)
+      continue;
     int same = 0;
     for (int k = 0; k < j; k++)
-      if (sameRare(d, incoming.rows[k]))
+      if (!incoming.rows[k].dateOnly && sameRare(d, incoming.rows[k]))
         same++;
     auto id = dropId(d, same);
     if (knownDrop(id) || d.time > t + 90)

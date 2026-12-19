@@ -29,7 +29,15 @@ bool sending, unreadable;
 wchar_t file[MAX_PATH + 40], statusText[128];
 I enabledAt;
 unsigned generation;
+int lastResult;
+I lastResponse;
+int signalState(){
+ if(!cfgM.topic[0]||!cfgM.enabled||lastResult<0)return -1;
+ if(!cfgM.flags||sending||!lastResult)return 0;
+ return 1;
+}
 void repaint() {
+  if(win && !testing && IsWindowVisible(win)){RECT r{0,285,190,390};InvalidateRect(win,&r,FALSE);}
   if (panelWin)
     InvalidateRect(panelWin, nullptr, FALSE);
 }
@@ -234,12 +242,14 @@ void pump() {
   SecureZeroMemory(queue + pending, sizeof(Packet));
   if (!sending) {
     pending = 0;
+    lastResult=-1;lastResponse=now();
     status(L"Falha ao iniciar o envio.");
   }
 }
 void complete(int code, unsigned gen) {
   sending = false;
   if (gen == generation) {
+    lastResult=code>=200&&code<300?1:-1;lastResponse=now();
     if (code == 429) {
       pending = 0;
       status(L"Limite do ntfy atingido. Tente mais tarde.");

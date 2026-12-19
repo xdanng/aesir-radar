@@ -27,7 +27,7 @@ struct Screen {
       hit[amount++] = {{x, y, x + w, y + h}, id};
     if (id == focus) {
       RECT r{x - 2, y - 2, x + w + 2, y + h + 2};
-      DrawFocusRect(dc, &r);
+      auto outline=CreateSolidBrush(col(gold));FrameRect(dc,&r,outline);DeleteObject(outline);
     }
   }
   void key(int id, int x, int y, int w, int h, S s, int kind = 0, int sz = 14) {
