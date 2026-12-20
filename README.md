@@ -19,7 +19,7 @@ Se o Radar ajuda no seu farm, você pode apoiar o desenvolvimento com qualquer v
 c479b00c-4ded-4179-9197-195c30e40d67
 ```
 
-Confira o destinatário no aplicativo do banco antes de confirmar o Pix. No Radar, use **Apoiar o Radar → Copiar chave Pix** a partir da versão 2.12.1.
+Na versão 2.12.2, abra **Apoiar o Radar** e escaneie o QR Code pelo aplicativo do banco ou use **Copiar chave Pix**. Escolha o valor e confira o destinatário antes de confirmar.
 
 ## Notificações no celular
 
