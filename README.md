@@ -4,6 +4,8 @@
 
 O Radar é gratuito. Baixe o executável e abra no Windows. Para procurar uma nova versão, clique em **Verificar atualização** no menu lateral.
 
+Na primeira abertura, o Radar avisa **5 minutos antes** e **na hora** de cada boss, exceto Dark Guardian e Mokova, que começam desativados. Quem já usa o Radar mantém suas preferências.
+
 - Receba alertas por voz de bosses e eventos.
 - Acompanhe EXP, drops e estimativas de nível de vários personagens no Meu Farm.
 - Filtre drops 80A e 80B por nick, item, mob ou mapa. Clique no nick para abrir o histórico disponível.
