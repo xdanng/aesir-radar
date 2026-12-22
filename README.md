@@ -6,7 +6,7 @@ O Radar é gratuito. Baixe o executável e abra no Windows. Para procurar uma no
 
 Na primeira abertura, o Radar avisa **5 minutos antes** e **na hora** de cada boss, exceto Dark Guardian e Mokova, que começam desativados. Quem já usa o Radar mantém suas preferências.
 
-- Receba alertas por voz de bosses e eventos.
+- Ouça a voz Luna nos bosses e eventos da agenda padrão e em 36 drops do catálogo. Os avisos de morte PvP mantêm a voz anterior. As gravações da Luna foram criadas com Higgs Audio da Boson AI.
 - Acompanhe EXP, drops e estimativas de nível de vários personagens no Meu Farm.
 - Filtre drops 80A e 80B por nick, item, mob ou mapa. Clique no nick para abrir o histórico disponível.
 - Escolha quais avisos receber no celular pelo ntfy.
